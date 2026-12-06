@@ -43,7 +43,7 @@
           <p class="count" id="lessonCount">0<span>lessons</span></p>
           <label class="search">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input id="searchInput" type="search" placeholder="Search lessons and terms" autocomplete="off">
+            <input id="searchInput" type="search" placeholder="Search compounds, lessons, and terms" autocomplete="off">
           </label>
           <div class="search-results" id="searchResults"></div>
         </div>
@@ -65,7 +65,7 @@
             <p class="sub">Sections being built</p>
             <div class="sections-list">
               <div class="sec"><svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M8 8h6"/></svg><div><b>Course</b><small>Short lessons from neurons to pharmacokinetics.</small></div></div>
-              <div class="sec"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/></svg><div><b>Compounds</b><small>Mechanism, evidence, risks, and interactions.</small></div></div>
+              <button class="sec" type="button" data-go="compounds"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/></svg><div><b>Compounds</b><small>Mechanism, evidence, risks, and interactions.</small></div></button>
               <div class="sec"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg><div><b>Studies</b><small>Paste a link, get a plain-language summary.</small></div></div>
               <div class="sec"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4c3 3 3 13 0 16M4 12h16"/></svg><div><b>Brain map</b><small>Regions and pathways linked to lessons.</small></div></div>
             </div>
@@ -86,10 +86,29 @@
         <div class="reader" id="readerBody"></div>
       </section>
 
+      <section id="compounds" hidden>
+        <div class="page-head">
+          <h2>Compounds</h2>
+          <p>What each compound is, how it works, what the research actually shows, and what it costs you. No dosing anywhere.</p>
+        </div>
+        <label class="search cfind">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="cSearch" type="search" placeholder="Search by name, alias, or class" autocomplete="off">
+        </label>
+        <div class="chips" id="cChips"></div>
+        <p class="bar-label" id="cCount"></p>
+        <div id="cGrid"></div>
+      </section>
+
+      <section id="compound" hidden>
+        <div class="reader" id="compoundBody"></div>
+      </section>
+
     </div>
   </div>
 </div>
 <script src="course.js"></script>
+<script src="compounds.js"></script>
 <script src="lessons/unit-1.js"></script>
 <script src="lessons/unit-2.js"></script>
 <script src="lessons/unit-3.js"></script>

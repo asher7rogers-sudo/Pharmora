@@ -20,7 +20,7 @@ const ICON = {
 const NAV = [
   {group:null, items:[["home","Home",true]]},
   {group:"Study", items:[["studies","Studies"],["course","Course",true],["brain","Brain map"]]},
-  {group:"Tools", items:[["compounds","Compounds"],["stack","Stack"],["calories","Calories"],["log","Protocol log"]]},
+  {group:"Tools", items:[["compounds","Compounds",true],["stack","Stack"],["calories","Calories"],["log","Protocol log"]]},
   {group:"Community", items:[["community","Community"],["posts","Posts"],["notebook","Notebook"]]},
   {group:"Services", items:[["shop","Shop"],["coaching","Coaching"]]},
   {group:"Feedback", items:[["suggest","Suggest"]]}
@@ -51,22 +51,25 @@ try{const raw=localStorage.getItem(KEY);if(raw)done=new Set(JSON.parse(raw));}ca
 function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify([...done]));}catch(e){canSave=false;}}
 
 /* ============ routing ============ */
-const SECTIONS=["home","course","lesson"];
+const SECTIONS=["home","course","lesson","compounds","compound"];
+const NAV_OF={lesson:"course",compound:"compounds"};
 const content=document.getElementById("content");
 function go(id,push=true){
   SECTIONS.forEach(s=>document.getElementById(s).hidden=(s!==id));
-  const navId = id==="lesson" ? "course" : id;
+  const navId = NAV_OF[id] || id;
   sideNav.querySelectorAll(".item").forEach(b=>b.classList.toggle("active",b.dataset.id===navId));
-  if(push && id!=="lesson") location.hash=id;
+  if(push && !NAV_OF[id]) location.hash=id;
   if(id==="home") renderHome();
   if(id==="course") renderCourse();
+  if(id==="compounds") renderCompounds();
   content.scrollTop=0;
 }
 
 /* ============ home ============ */
 function nextLesson(){return LESSONS.find(l=>!done.has(l.id))||null;}
 function renderHome(){
-  document.getElementById("lessonCount").innerHTML=`${LESSONS.length}<span>lessons written</span>`;
+  document.getElementById("lessonCount").innerHTML=
+    `${LESSONS.length}<span>lessons</span> &nbsp; ${COMPOUNDS.length}<span>compounds</span>`;
   const next=nextLesson();
   const ct=document.getElementById("contTitle"), cs=document.getElementById("contSub"), cb=document.getElementById("contBtn");
   if(next){
@@ -96,15 +99,18 @@ sInput.addEventListener("input",()=>{
   const q=sInput.value.trim().toLowerCase();
   if(q.length<2){sRes.innerHTML="";return;}
   const strip=h=>h.replace(/<[^>]+>/g," ");
-  const ls=LESSONS.filter(l=>l.title.toLowerCase().includes(q)||strip(l.body).toLowerCase().includes(q)).slice(0,6);
+  const cs=COMPOUNDS.filter(c=>compoundMatches(c,q)).slice(0,5);
+  const ls=LESSONS.filter(l=>l.title.toLowerCase().includes(q)||strip(l.body).toLowerCase().includes(q)).slice(0,5);
   const terms=Object.keys(GLOSSARY).filter(t=>t.toLowerCase().includes(q)).slice(0,4);
-  let html=ls.map(l=>`<button type="button" data-open="${l.id}">Lesson ${l.id}: ${l.title}<br><small>Unit ${l.unit}</small></button>`).join("");
+  let html=cs.map(c=>`<button type="button" data-copen="${c.id}"><b>${c.name}</b><br><small>${catName(c.cat)} · ${c.summary}</small></button>`).join("");
+  html+=ls.map(l=>`<button type="button" data-open="${l.id}">Lesson ${l.id}: ${l.title}<br><small>Unit ${l.unit}</small></button>`).join("");
   html+=terms.map(t=>{
     const first=LESSONS.find(l=>l.body.includes(`data-t="${t}"`));
     return `<button type="button" ${first?`data-open="${first.id}"`:""}><b>${t}</b><br><small>${GLOSSARY[t]}</small></button>`;
   }).join("");
   sRes.innerHTML=html||`<p class="bar-label" style="text-align:center">Nothing matches "${sInput.value.replace(/</g,"&lt;")}" yet.</p>`;
   sRes.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.open)));
+  sRes.querySelectorAll("[data-copen]").forEach(b=>b.addEventListener("click",()=>openCompound(b.dataset.copen)));
 });
 
 /* ============ course ============ */
@@ -187,6 +193,90 @@ function renderFoot(){
   on("#completeBtn",()=>{done.add(current.id);save();renderFoot();});
 }
 
+/* ============ compounds ============ */
+let cFilter="all", cQuery="";
+const catName=k=>(CATEGORIES.find(c=>c.key===k)||{}).name||k;
+
+function compoundMatches(c,q){
+  if(!q) return true;
+  const hay=[c.name,...(c.aliases||[]),c.cls,c.summary,catName(c.cat)].join(" ").toLowerCase();
+  return hay.includes(q);
+}
+function renderCompounds(){
+  const chips=document.getElementById("cChips");
+  if(!chips.dataset.ready){
+    chips.innerHTML=`<button type="button" class="chip" data-cat="all">All</button>`+
+      CATEGORIES.map(c=>`<button type="button" class="chip" data-cat="${c.key}">${c.name}</button>`).join("");
+    chips.addEventListener("click",e=>{
+      const b=e.target.closest("[data-cat]"); if(!b) return;
+      cFilter=b.dataset.cat; renderCompounds();
+    });
+    const inp=document.getElementById("cSearch");
+    inp.addEventListener("input",()=>{cQuery=inp.value.trim().toLowerCase();renderCompounds();});
+    chips.dataset.ready="1";
+  }
+  chips.querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",b.dataset.cat===cFilter));
+
+  const list=COMPOUNDS.filter(c=>(cFilter==="all"||c.cat===cFilter)&&compoundMatches(c,cQuery));
+  const grid=document.getElementById("cGrid");
+  document.getElementById("cCount").textContent =
+    `${list.length} compound${list.length===1?"":"s"}${cFilter==="all"?"":" in "+catName(cFilter)}`;
+
+  if(!list.length){
+    grid.innerHTML=`<p class="unwritten">Nothing matches that yet. Try another name, or use Suggest to request it.</p>`;
+    return;
+  }
+  const groups=cFilter==="all"?CATEGORIES.filter(c=>list.some(x=>x.cat===c.key)):CATEGORIES.filter(c=>c.key===cFilter);
+  grid.innerHTML=groups.map(g=>{
+    const items=list.filter(c=>c.cat===g.key);
+    return `<div class="cgroup">
+      <div class="unit-head"><h3>${g.name}</h3><span>${items.length}</span></div>
+      <p class="cblurb">${g.blurb}</p>
+      <div class="lessons">${items.map(c=>`
+        <button class="lesson-btn ccard" type="button" data-c="${c.id}">
+          <span>
+            <span class="t">${c.name}</span>
+            <span class="csum">${c.summary}</span>
+            <span class="ev ev-${c.evidence}">${EVIDENCE[c.evidence].label}</span>
+          </span>
+        </button>`).join("")}</div>
+    </div>`;
+  }).join("");
+  grid.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>openCompound(b.dataset.c)));
+}
+
+function openCompound(id){
+  const c=COMPOUNDS.find(x=>x.id===id); if(!c) return;
+  const sec=(title,items)=>items&&items.length?`<h3>${title}</h3><ul class="clist">${items.map(i=>`<li>${i}</li>`).join("")}</ul>`:"";
+  const lessonLinks=(c.lessons||[]).map(n=>{
+    const l=LESSONS.find(x=>x.id===n);
+    return l?`<button type="button" class="lesson-link" data-l="${n}">Lesson ${n}: ${l.title}</button>`:"";
+  }).join("");
+  const el=document.getElementById("compoundBody");
+  el.innerHTML=`
+    <button class="crumb" type="button" id="cBack">Compounds / ${catName(c.cat)}</button>
+    <h2>${c.name}</h2>
+    <p class="meta">${c.cls}${c.aliases&&c.aliases.length?` · Also called ${c.aliases.join(", ")}`:""}</p>
+    <p class="csummary">${c.summary}</p>
+    <div class="evbox ev-${c.evidence}">
+      <b>${EVIDENCE[c.evidence].label}</b>
+      <span>${c.evNote}</span>
+    </div>
+    ${sec("How it works",c.mech)}
+    ${c.targets&&c.targets.length?`<h3>Acts on</h3><p class="tags">${c.targets.map(t=>`<span class="tag">${t}</span>`).join("")}</p>`:""}
+    ${sec("What research reports",c.effects)}
+    ${sec("Risks and side effects",c.risks)}
+    ${sec("Interactions",c.inter)}
+    <h3>Legal status</h3><p class="legal">${c.legal}</p>
+    ${lessonLinks?`<h3>Learn the mechanism</h3><div class="lesson-links">${lessonLinks}</div>`:""}
+    <p class="cdisclaim">No dosing information is given anywhere on Pharmora. Amounts depend on the person, and this page is a reference, not medical advice.</p>
+    <div class="reader-foot"><button class="btn ghost" type="button" id="cBack2">All compounds</button></div>`;
+  el.querySelector("#cBack").addEventListener("click",()=>go("compounds"));
+  el.querySelector("#cBack2").addEventListener("click",()=>go("compounds"));
+  el.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.l)));
+  go("compound");
+}
+
 /* ============ theme ============ */
 const themeBtn=document.getElementById("themeBtn");
 const root=document.documentElement;
@@ -197,6 +287,6 @@ themeBtn.addEventListener("click",()=>{const n=isDark()?"light":"dark";root.setA
 syncTheme();
 
 /* ============ boot ============ */
-function fromHash(){const h=(location.hash||"").slice(1);go(["home","course"].includes(h)?h:"home",false);}
+function fromHash(){const h=(location.hash||"").slice(1);go(["home","course","compounds"].includes(h)?h:"home",false);}
 addEventListener("hashchange",fromHash);
 fromHash();
