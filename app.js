@@ -125,6 +125,8 @@ function renderCourse(){
 }
 
 /* ============ reader ============ */
+// Answer options are shuffled each time a lesson opens, so position never gives the answer away.
+function shuffled(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 let current=null, answered=false;
 function openLesson(id){
   const l=LESSONS.find(x=>x.id===id); if(!l) return;
@@ -140,7 +142,7 @@ function openLesson(id){
     <div class="takeaway"><b>Key takeaway</b>${l.key}</div>
     <div class="quiz">
       <h4>${l.q.q}</h4>
-      <div>${l.q.opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${o}</button>`).join("")}</div>
+      <div>${shuffled(l.q.opts.map((_,i)=>i)).map(i=>`<button class="opt" type="button" data-i="${i}">${l.q.opts[i]}</button>`).join("")}</div>
       <p class="feedback" id="fb"></p>
     </div>
     <div class="reader-foot" id="foot"></div>`;
@@ -159,9 +161,10 @@ function answer(i){
   if(document.querySelector(".opt:disabled")) return;
   answered=true;
   const q=current.q;
-  document.querySelectorAll(".opt").forEach((b,idx)=>{
+  document.querySelectorAll(".opt").forEach(b=>{
+    const k=+b.dataset.i;
     b.disabled=true;
-    if(idx===q.a)b.classList.add("right");else if(idx===i)b.classList.add("wrong");
+    if(k===q.a)b.classList.add("right");else if(k===i)b.classList.add("wrong");
   });
   document.getElementById("fb").textContent=(i===q.a?"Correct. ":"Not quite. ")+q.why;
   renderFoot();
