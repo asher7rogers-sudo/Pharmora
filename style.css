@@ -1,7 +1,7 @@
 :root{
   --bg:#F3F2F7; --side:#FFFFFF; --panel:#FFFFFF; --panel2:#F7F6FB;
   --ink:#17151F; --ink-soft:#5E5A6E; --line:#DDDAE6;
-  --accent:#6B3FD4; --accent-soft:#ECE6FB; --good:#1F8A63; --warn:#9A5A12;
+  --accent:#6B3FD4; --accent-soft:#ECE6FB; --good:#1F8A63; --warn:#8b0000;
   --r:8px;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
