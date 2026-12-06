@@ -226,22 +226,17 @@ function renderCompounds(){
     grid.innerHTML=`<p class="unwritten">Nothing matches that yet. Try another name, or use Suggest to request it.</p>`;
     return;
   }
-  const groups=cFilter==="all"?CATEGORIES.filter(c=>list.some(x=>x.cat===c.key)):CATEGORIES.filter(c=>c.key===cFilter);
-  grid.innerHTML=groups.map(g=>{
-    const items=list.filter(c=>c.cat===g.key);
-    return `<div class="cgroup">
-      <div class="unit-head"><h3>${g.name}</h3><span>${items.length}</span></div>
-      <p class="cblurb">${g.blurb}</p>
-      <div class="lessons">${items.map(c=>`
-        <button class="lesson-btn ccard" type="button" data-c="${c.id}">
-          <span>
-            <span class="t">${c.name}</span>
-            <span class="csum">${c.summary}</span>
-            <span class="ev ev-${c.evidence}">${EVIDENCE[c.evidence].label}</span>
-          </span>
-        </button>`).join("")}</div>
-    </div>`;
-  }).join("");
+  list.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const blurb=cFilter==="all"?"":`<p class="cblurb">${(CATEGORIES.find(c=>c.key===cFilter)||{}).blurb||""}</p>`;
+  grid.innerHTML=blurb+`<div class="lessons">${list.map(c=>`
+    <button class="lesson-btn ccard" type="button" data-c="${c.id}">
+      <span>
+        <span class="t">${c.name}</span>
+        <span class="ccat">${catName(c.cat)}</span>
+        <span class="csum">${c.summary}</span>
+        <span class="ev ev-${c.evidence}">${EVIDENCE[c.evidence].label}</span>
+      </span>
+    </button>`).join("")}</div>`;
   grid.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>openCompound(b.dataset.c)));
 }
 
