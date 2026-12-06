@@ -22,7 +22,7 @@ const NAV = [
   {group:"Study", items:[["studies","Studies"],["course","Course",true],["brain","Brain map"]]},
   {group:"Tools", items:[["compounds","Compounds",true],["stack","Stack"],["calories","Calories"],["log","Protocol log"]]},
   {group:"Community", items:[["community","Community"],["posts","Posts"],["notebook","Notebook"]]},
-  {group:"Services", items:[["shop","Shop"],["coaching","Coaching"]]},
+  {group:"Services", items:[["shop","Shop",true],["coaching","Coaching"]]},
   {group:"Feedback", items:[["suggest","Suggest"]]}
 ];
 const sideNav=document.getElementById("sideNav");
@@ -51,8 +51,8 @@ try{const raw=localStorage.getItem(KEY);if(raw)done=new Set(JSON.parse(raw));}ca
 function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify([...done]));}catch(e){canSave=false;}}
 
 /* ============ routing ============ */
-const SECTIONS=["home","course","lesson","compounds","compound"];
-const NAV_OF={lesson:"course",compound:"compounds"};
+const SECTIONS=["home","course","lesson","compounds","compound","shop","product"];
+const NAV_OF={lesson:"course",compound:"compounds",product:"shop"};
 const content=document.getElementById("content");
 function go(id,push=true){
   SECTIONS.forEach(s=>document.getElementById(s).hidden=(s!==id));
@@ -62,6 +62,7 @@ function go(id,push=true){
   if(id==="home") renderHome();
   if(id==="course") renderCourse();
   if(id==="compounds") renderCompounds();
+  if(id==="shop") renderShop();
   content.scrollTop=0;
 }
 
@@ -272,6 +273,56 @@ function openCompound(id){
   go("compound");
 }
 
+/* ============ shop ============ */
+// Placeholder illustrations, so the layout reads correctly before real photography exists.
+const ART={
+  jar:`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="34" y="20" width="52" height="12" rx="3"/><path d="M30 34h60v52a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z"/><path d="M42 58c6-5 12-5 18 0s12 5 18 0" class="ln"/><path d="M42 72c6-5 12-5 18 0s12 5 18 0" class="ln"/></svg>`,
+  tube:`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="50" y="14" width="20" height="14" rx="3"/><path d="M44 30h32v62a6 6 0 0 1-6 6H50a6 6 0 0 1-6-6z"/><path d="M44 98l-6 10h44l-6-10" class="ln"/><path d="M53 48h14M53 60h14" class="ln"/></svg>`
+};
+function renderShop(){
+  const grid=document.getElementById("shopGrid");
+  grid.innerHTML=PRODUCTS.map(p=>`
+    <button class="pcard" type="button" data-p="${p.id}">
+      <span class="part">${ART[p.art]||""}</span>
+      <span class="pbody">
+        <span class="ptop">
+          <span class="pname">${p.name}</span>
+          <span class="pprice">${p.price}</span>
+        </span>
+        <span class="psize">${p.size}</span>
+        ${p.tag?`<span class="ptag">${p.tag}</span>`:""}
+        <span class="pblurb">${p.blurb}</span>
+        <span class="pstatus">${p.status==="live"?"View product":"Coming soon"}</span>
+      </span>
+    </button>`).join("");
+  grid.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>openProduct(b.dataset.p)));
+}
+function openProduct(id){
+  const p=PRODUCTS.find(x=>x.id===id); if(!p) return;
+  const el=document.getElementById("productBody");
+  el.innerHTML=`
+    <button class="crumb" type="button" id="pBack">Shop</button>
+    <div class="phead">
+      <div class="part big">${ART[p.art]||""}</div>
+      <div>
+        <h2>${p.name}</h2>
+        <p class="meta">${p.size}${p.tag?` · ${p.tag}`:""}</p>
+        <p class="pbig">${p.price}</p>
+        <button class="btn" type="button" ${p.status==="live"?"":"disabled"}>${p.status==="live"?"Add to cart":"Not yet available"}</button>
+        <p class="bar-label">${p.status==="live"?"Checkout is not connected yet in this preview.":"This product is not on sale."}</p>
+      </div>
+    </div>
+    ${p.about.map(t=>`<p class="pabout">${t}</p>`).join("")}
+    <h3>Details</h3>
+    <table class="spec">${p.specs.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>
+    <h3>Ingredients</h3><p class="legal">${p.ingredients}</p>
+    ${p.note?`<h3>Before you buy</h3><p class="pnote">${p.note}</p>`:""}
+    <div class="reader-foot"><button class="btn ghost" type="button" id="pBack2">All products</button></div>`;
+  el.querySelector("#pBack").addEventListener("click",()=>go("shop"));
+  el.querySelector("#pBack2").addEventListener("click",()=>go("shop"));
+  go("product");
+}
+
 /* ============ theme ============ */
 const themeBtn=document.getElementById("themeBtn");
 const root=document.documentElement;
@@ -282,6 +333,6 @@ themeBtn.addEventListener("click",()=>{const n=isDark()?"light":"dark";root.setA
 syncTheme();
 
 /* ============ boot ============ */
-function fromHash(){const h=(location.hash||"").slice(1);go(["home","course","compounds"].includes(h)?h:"home",false);}
+function fromHash(){const h=(location.hash||"").slice(1);go(["home","course","compounds","shop"].includes(h)?h:"home",false);}
 addEventListener("hashchange",fromHash);
 fromHash();
