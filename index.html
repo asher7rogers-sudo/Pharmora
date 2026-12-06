@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pharmora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <div class="mbar">
+    <button class="logo" type="button" data-go="home" aria-label="Pharmora home">
+      <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="17" r="3"/><circle cx="17" cy="7" r="3"/><path d="M9.2 14.8l5.6-5.6"/></svg></span>
+      <span class="name">Pharmora</span>
+    </button>
+    <button class="menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+
+  <aside class="side" id="side">
+    <button class="logo" type="button" data-go="home">
+      <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="17" r="3"/><circle cx="17" cy="7" r="3"/><path d="M9.2 14.8l5.6-5.6"/></svg></span>
+      <span><span class="name">Pharmora</span><span class="tag">Pharmaceutical research library</span></span>
+    </button>
+    <nav id="sideNav" aria-label="Main"></nav>
+    <div class="side-foot">
+      <small>Educational only</small>
+      <button class="theme-btn" type="button" id="themeBtn">Dark</button>
+    </div>
+  </aside>
+
+  <div class="content" id="content">
+    <div class="wrap">
+
+      <section id="home">
+        <div class="home-hero">
+          <div class="bigtile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="17" r="3"/><circle cx="17" cy="7" r="3"/><path d="M9.2 14.8l5.6-5.6"/></svg></div>
+          <h1>Pharmora</h1>
+          <p class="sub">Pharmaceutical research library</p>
+          <p class="count" id="lessonCount">0<span>lessons</span></p>
+          <label class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="searchInput" type="search" placeholder="Search lessons and terms" autocomplete="off">
+          </label>
+          <div class="search-results" id="searchResults"></div>
+        </div>
+
+        <div class="home-grid">
+          <div class="card">
+            <h3>Your learning path</h3>
+            <p class="sub">Foundations · 72 lessons in 8 units</p>
+            <div class="continue">
+              <div><b id="contTitle">Lesson 1</b><small id="contSub">Start here</small></div>
+              <button class="btn" type="button" id="contBtn">Start</button>
+            </div>
+            <div class="bar"><i id="homeBar"></i></div>
+            <p class="bar-label" id="homeBarLabel">No lessons finished yet</p>
+            <div class="unit-mini" id="unitMini"></div>
+          </div>
+          <div class="card">
+            <h3>What's in Pharmora</h3>
+            <p class="sub">Sections being built</p>
+            <div class="sections-list">
+              <div class="sec"><svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M8 8h6"/></svg><div><b>Course</b><small>Short lessons from neurons to pharmacokinetics.</small></div></div>
+              <div class="sec"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/></svg><div><b>Compounds</b><small>Mechanism, evidence, risks, and interactions.</small></div></div>
+              <div class="sec"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg><div><b>Studies</b><small>Paste a link, get a plain-language summary.</small></div></div>
+              <div class="sec"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4c3 3 3 13 0 16M4 12h16"/></svg><div><b>Brain map</b><small>Regions and pathways linked to lessons.</small></div></div>
+            </div>
+          </div>
+        </div>
+        <p class="note">Pharmora is educational. It explains what compounds do and what the evidence shows. It does not give dosing or medical advice.</p>
+      </section>
+
+      <section id="course" hidden>
+        <div class="page-head">
+          <h2>Foundations</h2>
+          <p>The groundwork for everything else in Pharmora. Every lesson is open, but each unit builds on the one before it.</p>
+        </div>
+        <div id="units"></div>
+      </section>
+
+      <section id="lesson" hidden>
+        <div class="reader" id="readerBody"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+<script src="course.js"></script>
+<script src="lessons/unit-1.js"></script>
+<script src="lessons/unit-2.js"></script>
+<script src="lessons/unit-3.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

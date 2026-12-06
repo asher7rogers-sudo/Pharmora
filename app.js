@@ -1,0 +1,199 @@
+/* ============ sidebar ============ */
+const ICON = {
+  home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+  studies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+  course:'<path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M8 8h6"/>',
+  brain:'<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3V4zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3V4z"/>',
+  map:'<circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="9" cy="18" r="2"/><path d="M8 6.5l8 1.2M7 8l1.6 8M10.8 17l5.6-7.6"/>',
+  compounds:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/>',
+  stack:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  calories:'<path d="M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3 0-5 0-7z"/>',
+  log:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/>',
+  community:'<circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M14 20c0-2 1.5-4 4-4s3 1.5 3 4"/>',
+  posts:'<path d="M4 5h16v11H8l-4 4z"/>',
+  notebook:'<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M10 8h5"/>',
+  shop:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  coaching:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  suggest:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>'
+};
+// live: true = built and clickable. Everything else is shown but does nothing yet.
+const NAV = [
+  {group:null, items:[["home","Home",true]]},
+  {group:"Study", items:[["studies","Studies"],["course","Course",true],["brain","Brain map"]]},
+  {group:"Tools", items:[["compounds","Compounds"],["stack","Stack"],["calories","Calories"],["log","Protocol log"]]},
+  {group:"Community", items:[["community","Community"],["posts","Posts"],["notebook","Notebook"]]},
+  {group:"Services", items:[["shop","Shop"],["coaching","Coaching"]]},
+  {group:"Feedback", items:[["suggest","Suggest"]]}
+];
+const sideNav=document.getElementById("sideNav");
+sideNav.innerHTML=NAV.map(g=>`<div class="group">${g.group?`<h6>${g.group}</h6>`:""}${
+  g.items.map(([id,label,live])=>`<button type="button" class="item ${live?"":"off"}" ${live?`data-go="${id}"`:`aria-disabled="true" tabindex="-1"`} data-id="${id}">
+    <svg viewBox="0 0 24 24">${ICON[id]}</svg><span>${label}</span></button>`).join("")
+}</div>`).join("");
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-go]");
+  if(!b) return;
+  go(b.dataset.go);
+  closeMenu();
+});
+
+/* mobile menu */
+const side=document.getElementById("side"), menuBtn=document.getElementById("menuBtn");
+function closeMenu(){side.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");}
+menuBtn.addEventListener("click",e=>{e.stopPropagation();const o=side.classList.toggle("open");menuBtn.setAttribute("aria-expanded",String(o));});
+document.addEventListener("click",e=>{if(side.classList.contains("open")&&!side.contains(e.target)&&e.target!==menuBtn)closeMenu();});
+
+/* ============ state ============ */
+let done=new Set(), canSave=true;
+const KEY="pharmora.progress.v1";
+try{const raw=localStorage.getItem(KEY);if(raw)done=new Set(JSON.parse(raw));}catch(e){canSave=false;}
+function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify([...done]));}catch(e){canSave=false;}}
+
+/* ============ routing ============ */
+const SECTIONS=["home","course","lesson"];
+const content=document.getElementById("content");
+function go(id,push=true){
+  SECTIONS.forEach(s=>document.getElementById(s).hidden=(s!==id));
+  const navId = id==="lesson" ? "course" : id;
+  sideNav.querySelectorAll(".item").forEach(b=>b.classList.toggle("active",b.dataset.id===navId));
+  if(push && id!=="lesson") location.hash=id;
+  if(id==="home") renderHome();
+  if(id==="course") renderCourse();
+  content.scrollTop=0;
+}
+
+/* ============ home ============ */
+function nextLesson(){return LESSONS.find(l=>!done.has(l.id))||null;}
+function renderHome(){
+  document.getElementById("lessonCount").innerHTML=`${LESSONS.length}<span>lessons written</span>`;
+  const next=nextLesson();
+  const ct=document.getElementById("contTitle"), cs=document.getElementById("contSub"), cb=document.getElementById("contBtn");
+  if(next){
+    ct.textContent=`Lesson ${next.id}: ${next.title}`;
+    cs.textContent=done.size?"Continue where you left off":"Start here";
+    cb.textContent=done.size?"Continue":"Start";
+    cb.onclick=()=>openLesson(next.id);
+  }else{
+    ct.textContent="All written lessons finished";
+    cs.textContent="More lessons are on the way";
+    cb.textContent="Review";
+    cb.onclick=()=>go("course");
+  }
+  const pct=Math.round(done.size/TOTAL_PLANNED*100);
+  document.getElementById("homeBar").style.width=pct+"%";
+  document.getElementById("homeBarLabel").textContent=done.size?`${done.size} of ${TOTAL_PLANNED} lessons finished`:"No lessons finished yet";
+  document.getElementById("unitMini").innerHTML=UNITS.map(u=>{
+    const ls=LESSONS.filter(l=>l.unit===u.n);
+    const on=ls.length&&ls.every(l=>done.has(l.id));
+    return `<div class="${on?"on":""}"><b>Unit ${u.n}</b>${u.title}</div>`;
+  }).join("");
+}
+
+/* search over lessons + glossary */
+const sInput=document.getElementById("searchInput"), sRes=document.getElementById("searchResults");
+sInput.addEventListener("input",()=>{
+  const q=sInput.value.trim().toLowerCase();
+  if(q.length<2){sRes.innerHTML="";return;}
+  const strip=h=>h.replace(/<[^>]+>/g," ");
+  const ls=LESSONS.filter(l=>l.title.toLowerCase().includes(q)||strip(l.body).toLowerCase().includes(q)).slice(0,6);
+  const terms=Object.keys(GLOSSARY).filter(t=>t.toLowerCase().includes(q)).slice(0,4);
+  let html=ls.map(l=>`<button type="button" data-open="${l.id}">Lesson ${l.id}: ${l.title}<br><small>Unit ${l.unit}</small></button>`).join("");
+  html+=terms.map(t=>{
+    const first=LESSONS.find(l=>l.body.includes(`data-t="${t}"`));
+    return `<button type="button" ${first?`data-open="${first.id}"`:""}><b>${t}</b><br><small>${GLOSSARY[t]}</small></button>`;
+  }).join("");
+  sRes.innerHTML=html||`<p class="bar-label" style="text-align:center">Nothing matches "${sInput.value.replace(/</g,"&lt;")}" yet.</p>`;
+  sRes.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.open)));
+});
+
+/* ============ course ============ */
+function renderCourse(){
+  const wrap=document.getElementById("units");
+  wrap.innerHTML=UNITS.map(u=>{
+    const list=LESSONS.filter(l=>l.unit===u.n);
+    const cards=list.map(l=>`<button class="lesson-btn" type="button" data-lesson="${l.id}">
+        <span class="n">${l.id}</span>
+        <span><span class="t">${l.title}</span>${done.has(l.id)?'<span class="done">Finished</span>':""}</span>
+      </button>`).join("");
+    return `<div class="unit">
+      <div class="unit-head"><h3>Unit ${u.n}. ${u.title}</h3><span>${u.range}${list.length?` · ${list.length} written`:""}</span></div>
+      ${list.length?`<div class="lessons">${cards}</div>`:`<p class="unwritten">Lessons for this unit are being written.</p>`}
+    </div>`;
+  }).join("");
+  wrap.querySelectorAll("[data-lesson]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.lesson)));
+}
+
+/* ============ reader ============ */
+let current=null, answered=false;
+function openLesson(id){
+  const l=LESSONS.find(x=>x.id===id); if(!l) return;
+  current=l; answered=done.has(id);
+  const unit=UNITS.find(u=>u.n===l.unit);
+  const el=document.getElementById("readerBody");
+  el.innerHTML=`
+    <button class="crumb" type="button" id="backBtn">Foundations / Unit ${l.unit}</button>
+    <h2>${l.title}</h2>
+    <p class="meta">Lesson ${l.id} of ${TOTAL_PLANNED} · ${unit.title}</p>
+    ${l.body}
+    <div id="defSlot"></div>
+    <div class="takeaway"><b>Key takeaway</b>${l.key}</div>
+    <div class="quiz">
+      <h4>${l.q.q}</h4>
+      <div>${l.q.opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${o}</button>`).join("")}</div>
+      <p class="feedback" id="fb"></p>
+    </div>
+    <div class="reader-foot" id="foot"></div>`;
+  el.querySelector("#backBtn").addEventListener("click",()=>go("course"));
+  el.querySelectorAll(".term").forEach(t=>t.addEventListener("click",()=>showDef(t.dataset.t)));
+  el.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.i)));
+  renderFoot();
+  go("lesson");
+}
+function showDef(word){
+  const def=GLOSSARY[word], slot=document.getElementById("defSlot");
+  slot.innerHTML=def?`<div class="defbox"><b>${word}</b>${def}</div>`:"";
+  if(def) slot.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function answer(i){
+  if(document.querySelector(".opt:disabled")) return;
+  answered=true;
+  const q=current.q;
+  document.querySelectorAll(".opt").forEach((b,idx)=>{
+    b.disabled=true;
+    if(idx===q.a)b.classList.add("right");else if(idx===i)b.classList.add("wrong");
+  });
+  document.getElementById("fb").textContent=(i===q.a?"Correct. ":"Not quite. ")+q.why;
+  renderFoot();
+}
+function renderFoot(){
+  const foot=document.getElementById("foot");
+  const isDone=done.has(current.id);
+  const prev=LESSONS.find(l=>l.id===current.id-1);
+  const next=LESSONS.find(l=>l.id===current.id+1);
+  foot.innerHTML=`
+    ${prev?`<button class="btn ghost" type="button" id="prevBtn">Previous</button>`:""}
+    <span class="spacer"></span>
+    ${isDone?`<span class="bar-label" style="margin:0;color:var(--good)">Finished</span>`
+            :`<button class="btn ghost" type="button" id="completeBtn" ${answered?"":"disabled"} title="${answered?"":"Answer the check first"}">Complete lesson</button>`}
+    ${next?`<button class="btn" type="button" id="nextBtn">Next lesson</button>`:`<button class="btn" type="button" id="courseBtn">Back to course</button>`}`;
+  const on=(id,f)=>{const x=foot.querySelector(id);if(x)x.addEventListener("click",f);};
+  on("#prevBtn",()=>openLesson(current.id-1));
+  on("#nextBtn",()=>openLesson(current.id+1));
+  on("#courseBtn",()=>go("course"));
+  on("#completeBtn",()=>{done.add(current.id);save();renderFoot();});
+}
+
+/* ============ theme ============ */
+const themeBtn=document.getElementById("themeBtn");
+const root=document.documentElement;
+function isDark(){const t=root.getAttribute("data-theme");return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;}
+try{const t=localStorage.getItem("pharmora.theme");if(t)root.setAttribute("data-theme",t);else root.setAttribute("data-theme","dark");}catch(e){root.setAttribute("data-theme","dark");}
+function syncTheme(){themeBtn.textContent=isDark()?"Light":"Dark";}
+themeBtn.addEventListener("click",()=>{const n=isDark()?"light":"dark";root.setAttribute("data-theme",n);try{localStorage.setItem("pharmora.theme",n);}catch(e){}syncTheme();});
+syncTheme();
+
+/* ============ boot ============ */
+function fromHash(){const h=(location.hash||"").slice(1);go(["home","course"].includes(h)?h:"home",false);}
+addEventListener("hashchange",fromHash);
+fromHash();
