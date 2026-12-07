@@ -72,6 +72,52 @@ const UNITS = [
   {n:8,title:"Reading the science",range:"Lessons 69–72"}
 ];
 
+/* Courses.
+
+   The original site organized the course by substance family: one tab per
+   course, and inside it a numbered list of branches. Foundations was a branch,
+   not a course, and the same groundwork is reused by every course.
+
+   Only branches actually seen on the original site are listed here. Branch
+   names we have not recovered are counted in `moreBranches` rather than
+   invented. A branch with `units` is written and opens; a branch with
+   `planned` is listed with the lesson count the original showed.
+
+   Units are shared: finishing a lesson counts everywhere it appears. */
+const COURSES = [
+  {
+    id:"nootropics", live:true,
+    title:"Nootropics",
+    blurb:"Cognition, mood, and the compounds that act on them. Starts with how neurons signal, then follows each transmitter through its lifecycle and its receptors.",
+    branches:[
+      {n:1, id:"noot-found", title:"Foundations", units:[1,2,3,4,5]},
+      {n:2, id:"dopa-life", title:"Dopamine lifecycle", planned:4},
+      {n:3, id:"dopa-rec",  title:"Dopamine receptors", planned:6},
+      {n:4, id:"sero-life", title:"Serotonin lifecycle", planned:2},
+      {n:5, id:"sero-rec",  title:"Serotonin receptors", planned:16},
+      {n:6, id:"noot-evid", title:"Evidence and safety", units:[8]},
+      {n:7, id:"biosynth",  title:"Biosynthesis, enzyme lab", planned:10}
+    ],
+    moreBranches:11
+  },
+  {
+    id:"aas", live:true,
+    title:"Anabolic steroids",
+    blurb:"The androgen receptor, the HPG axis, and what each structural change does. Starts with receptors and hormones, then how the body handles the compounds themselves.",
+    branches:[
+      {n:1, id:"aas-found", title:"Foundations", units:[3,4,6,7]}
+    ],
+    moreBranches:null
+  },
+  {
+    id:"bone", live:false,
+    title:"Bone formation",
+    blurb:"Bone as living tissue: how it is built, broken down, and rebuilt, and what acts on that cycle.",
+    branches:[],
+    moreBranches:null
+  }
+];
+
 const T = (w,label) => `<i class="term" data-t="${w}">${label||w}</i>`;
 
 const LESSONS = [];

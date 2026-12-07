@@ -20,7 +20,7 @@ const ICON = {
 const NAV = [
   {group:null, items:[["home","Home",true]]},
   {group:"Study", items:[["studies","Studies"],["course","Course",true],["brain","Brain map"]]},
-  {group:"Tools", items:[["compounds","Compounds",true],["stack","Stack"],["calories","Calories"],["log","Protocol log"]]},
+  {group:"Tools", items:[["compounds","Compounds",true],["stack","Stack",true],["calories","Calories"],["log","Protocol log"]]},
   {group:"Community", items:[["community","Community"],["posts","Posts"],["notebook","Notebook"]]},
   {group:"Services", items:[["shop","Shop",true],["coaching","Coaching"]]},
   {group:"Feedback", items:[["suggest","Suggest"]]}
@@ -51,7 +51,7 @@ try{const raw=localStorage.getItem(KEY);if(raw)done=new Set(JSON.parse(raw));}ca
 function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify([...done]));}catch(e){canSave=false;}}
 
 /* ============ routing ============ */
-const SECTIONS=["home","course","lesson","compounds","compound","shop","product"];
+const SECTIONS=["home","course","lesson","compounds","compound","stack","shop","product"];
 const NAV_OF={lesson:"course",compound:"compounds",product:"shop"};
 const content=document.getElementById("content");
 function go(id,push=true){
@@ -62,6 +62,7 @@ function go(id,push=true){
   if(id==="home") renderHome();
   if(id==="course") renderCourse();
   if(id==="compounds") renderCompounds();
+  if(id==="stack") renderStack();
   if(id==="shop") renderShop();
   content.scrollTop=0;
 }
@@ -115,20 +116,104 @@ sInput.addEventListener("input",()=>{
 });
 
 /* ============ course ============ */
+/* One tab per course, a numbered branch list, and the selected branch's
+   lessons. Branches share the Foundations units, so a lesson finished in one
+   course counts in every course that uses it. */
+let curCourse="nootropics", curBranch=null;
+
+const branchLessons = br => br.units ? LESSONS.filter(l=>br.units.includes(l.unit)) : [];
+const courseLessons = c => {
+  const seen=new Set(), out=[];
+  c.branches.forEach(br=>branchLessons(br).forEach(l=>{if(!seen.has(l.id)){seen.add(l.id);out.push(l);}}));
+  return out;
+};
+function firstBranch(c){ return c.branches.find(br=>branchLessons(br).length)||null; }
+
 function renderCourse(){
-  const wrap=document.getElementById("units");
-  wrap.innerHTML=UNITS.map(u=>{
-    const list=LESSONS.filter(l=>l.unit===u.n);
-    const cards=list.map(l=>`<button class="lesson-btn" type="button" data-lesson="${l.id}">
-        <span class="n">${l.id}</span>
-        <span><span class="t">${l.title}</span>${done.has(l.id)?'<span class="done">Finished</span>':""}</span>
-      </button>`).join("");
-    return `<div class="unit">
-      <div class="unit-head"><h3>Unit ${u.n}. ${u.title}</h3><span>${u.range}${list.length?` · ${list.length} written`:""}</span></div>
-      ${list.length?`<div class="lessons">${cards}</div>`:`<p class="unwritten">Lessons for this unit are being written.</p>`}
-    </div>`;
+  const tabs=document.getElementById("courseTabs");
+  tabs.innerHTML=COURSES.map(c=>{
+    const n=c.live?courseLessons(c).length:0;
+    return `<button type="button" class="ctab ${c.id===curCourse?"on":""} ${c.live?"":"off"}"
+      ${c.live?`data-course="${c.id}"`:'aria-disabled="true" tabindex="-1"'}>
+      <b>${c.title}</b><small>${c.live?`${n} lesson${n===1?"":"s"} written`:"In writing"}</small></button>`;
   }).join("");
-  wrap.querySelectorAll("[data-lesson]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.lesson)));
+  tabs.querySelectorAll("[data-course]").forEach(b=>b.addEventListener("click",()=>{
+    curCourse=b.dataset.course; curBranch=null; renderCourse();
+  }));
+
+  const c=COURSES.find(x=>x.id===curCourse)||COURSES[0];
+  document.getElementById("courseHead").innerHTML=`<h2>${c.title}</h2><p>${c.blurb}</p>`;
+  if(!curBranch||!c.branches.some(br=>br.id===curBranch)){
+    const f=firstBranch(c); curBranch=f?f.id:null;
+  }
+
+  const list=document.getElementById("branchList");
+  list.innerHTML=c.branches.map(br=>{
+    const ls=branchLessons(br);
+    const fin=ls.filter(l=>done.has(l.id)).length;
+    const written=ls.length>0;
+    const total=written?ls.length:br.planned;
+    const pct=written&&ls.length?Math.round(fin/ls.length*100):0;
+    return `<button type="button" class="branch ${br.id===curBranch?"on":""} ${written?"":"off"}"
+      ${written?`data-branch="${br.id}"`:'aria-disabled="true" tabindex="-1"'}>
+      <span class="bnum">${String(br.n).padStart(2,"0")}</span>
+      <span class="bmain">
+        <span class="btitle">${br.title}</span>
+        <span class="bmeta">${written?`${fin} / ${total} complete`:`${total} lessons · being written`}</span>
+        <span class="bbar"><i style="width:${pct}%"></i></span>
+      </span>
+    </button>`;
+  }).join("")
+   + (c.moreBranches?`<p class="bmore">${c.moreBranches} further branches to come.</p>`:"")
+   + (c.branches.length?"":`<p class="bmore">Branches for this course are still being written.</p>`);
+  list.querySelectorAll("[data-branch]").forEach(b=>b.addEventListener("click",()=>{
+    curBranch=b.dataset.branch; renderCourse();
+  }));
+
+  renderBranch(c);
+}
+
+function renderBranch(c){
+  const body=document.getElementById("branchBody");
+  const br=c.branches.find(x=>x.id===curBranch);
+  if(!br){ body.innerHTML=`<p class="unwritten">Nothing written for this course yet.</p>`; return; }
+  const ls=branchLessons(br);
+  const fin=ls.filter(l=>done.has(l.id)).length;
+  body.innerHTML=`
+    <div class="bhead">
+      <h3>${br.title}</h3>
+      <span>${fin} of ${ls.length} complete</span>
+    </div>
+    ${(br.units||[]).map(n=>{
+      const u=UNITS.find(x=>x.n===n);
+      const list=LESSONS.filter(l=>l.unit===n);
+      const uf=list.filter(l=>done.has(l.id)).length;
+      const openIt=list.some(l=>!done.has(l.id))&&!(br.units.slice(0,br.units.indexOf(n)).some(m=>LESSONS.filter(l=>l.unit===m).some(l=>!done.has(l.id))));
+      return `<details class="unitbox"${openIt?" open":""}>
+        <summary>
+          <span class="unum">Unit ${n}</span>
+          <span class="utitle">${u.title}</span>
+          <span class="umeta">${list.length&&uf===list.length?"Finished":`${uf} / ${list.length}`}</span>
+        </summary>
+        <div class="lessons">${list.map(l=>`
+          <button class="lesson-btn" type="button" data-lesson="${l.id}">
+            <span class="n">${l.id}</span>
+            <span><span class="t">${l.title}</span>${done.has(l.id)?'<span class="done">Finished</span>':""}</span>
+          </button>`).join("")}</div>
+      </details>`;
+    }).join("")}`;
+  body.querySelectorAll("[data-lesson]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.lesson)));
+}
+
+// Where does this lesson sit? Prefer the course the reader is already in.
+function placeOf(unit){
+  const order=[COURSES.find(c=>c.id===curCourse),...COURSES].filter(Boolean);
+  for(const c of order){
+    if(!c.live) continue;
+    const br=c.branches.find(b=>b.units&&b.units.includes(unit));
+    if(br) return {course:c, branch:br};
+  }
+  return null;
 }
 
 /* ============ reader ============ */
@@ -141,7 +226,7 @@ function openLesson(id){
   const unit=UNITS.find(u=>u.n===l.unit);
   const el=document.getElementById("readerBody");
   el.innerHTML=`
-    <button class="crumb" type="button" id="backBtn">Foundations / Unit ${l.unit}</button>
+    <button class="crumb" type="button" id="backBtn">${(()=>{const p=placeOf(l.unit);return p?`${p.course.title} / ${p.branch.title}`:"Course";})()}</button>
     <h2>${l.title}</h2>
     <p class="meta">Lesson ${l.id} of ${TOTAL_PLANNED} · ${unit.title}</p>
     ${l.body}
@@ -153,11 +238,17 @@ function openLesson(id){
       <p class="feedback" id="fb"></p>
     </div>
     <div class="reader-foot" id="foot"></div>`;
-  el.querySelector("#backBtn").addEventListener("click",()=>go("course"));
+  el.querySelector("#backBtn").addEventListener("click",()=>backToTrack());
   el.querySelectorAll(".term").forEach(t=>t.addEventListener("click",()=>showDef(t.dataset.t)));
   el.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.i)));
   renderFoot();
   go("lesson");
+}
+// Returns to the branch that owns the open lesson, so the unit is still in view.
+function backToTrack(){
+  const p=current?placeOf(current.unit):null;
+  if(p){ curCourse=p.course.id; curBranch=p.branch.id; }
+  go("course");
 }
 function showDef(word){
   const def=GLOSSARY[word], slot=document.getElementById("defSlot");
@@ -190,7 +281,7 @@ function renderFoot(){
   const on=(id,f)=>{const x=foot.querySelector(id);if(x)x.addEventListener("click",f);};
   on("#prevBtn",()=>openLesson(current.id-1));
   on("#nextBtn",()=>openLesson(current.id+1));
-  on("#courseBtn",()=>go("course"));
+  on("#courseBtn",()=>backToTrack());
   on("#completeBtn",()=>{done.add(current.id);save();renderFoot();});
 }
 
@@ -273,6 +364,112 @@ function openCompound(id){
   go("compound");
 }
 
+/* ============ stack ============ */
+/* A reference lookup. It reports documented interactions between the selected
+   compounds and the mechanism behind each, and deliberately does not judge a
+   combination: no score, no verdict, no suggested additions, nothing saved. */
+let picked=[];
+
+// Does this compound carry the named property? Two are read from the compound
+// data so they cannot drift out of step with it.
+function hasProp(c,p){
+  if(p==="any") return true;
+  if(p==="aas") return c.cat==="aas";
+  if(p==="preclinical") return c.evidence==="preclinical";
+  return (PROPS[p]||[]).includes(c.id);
+}
+function matchRule(rule,sel){
+  const involved=new Set();
+  if(rule.need.ids){
+    for(const id of rule.need.ids){
+      if(!sel.some(c=>c.id===id)) return null;
+      involved.add(id);
+    }
+  }
+  for(const [prop,n] of (rule.need.props||[])){
+    const hits=sel.filter(c=>hasProp(c,prop));
+    if(hits.length<n) return null;
+    hits.forEach(c=>involved.add(c.id));
+  }
+  return [...involved];
+}
+function findings(){
+  const sel=picked.map(id=>COMPOUNDS.find(c=>c.id===id)).filter(Boolean);
+  if(sel.length<2) return [];
+  const out=[];
+  for(const r of STACK_RULES){
+    const inv=matchRule(r,sel);
+    if(inv) out.push({rule:r, ids:inv});
+  }
+  return out.sort((a,b)=>SEV[a.rule.sev].rank-SEV[b.rule.sev].rank);
+}
+
+function renderStack(){
+  const sug=document.getElementById("sSuggest"), inp=document.getElementById("sSearch");
+  if(!sug.dataset.ready){
+    inp.addEventListener("input",()=>stackSuggest());
+    sug.addEventListener("click",e=>{
+      const b=e.target.closest("[data-add]"); if(!b) return;
+      if(!picked.includes(b.dataset.add)) picked.push(b.dataset.add);
+      inp.value=""; stackSuggest(); renderStack();
+    });
+    document.getElementById("sPicked").addEventListener("click",e=>{
+      const b=e.target.closest("[data-drop]"); if(!b) return;
+      picked=picked.filter(x=>x!==b.dataset.drop); renderStack();
+    });
+    sug.dataset.ready="1";
+  }
+
+  const chosen=picked.map(id=>COMPOUNDS.find(c=>c.id===id)).filter(Boolean);
+  document.getElementById("sPicked").innerHTML = chosen.length
+    ? `<div class="chips">${chosen.map(c=>`<button class="chip on" type="button" data-drop="${c.id}">${c.name}<span class="x">×</span></button>`).join("")}</div>
+       <p class="bar-label">${chosen.length} selected${chosen.length>1?"":" · add one more to check for interactions"}</p>`
+    : `<p class="bar-label">Nothing selected yet.</p>`;
+
+  const box=document.getElementById("sFindings");
+  if(chosen.length<2){
+    box.innerHTML=`<p class="unwritten">Add at least two compounds.</p>`;
+    return;
+  }
+  const fs=findings();
+  const counts=["high","watch","note","info"].map(s=>fs.filter(f=>f.rule.sev===s).length);
+  box.innerHTML=`
+    <div class="s-summary">
+      <b>${fs.length} ${fs.length===1?"entry":"entries"} for this selection</b>
+      <span>${counts[0]} serious · ${counts[1]} caution · ${counts[2]+counts[3]} other</span>
+    </div>
+    ${fs.length?fs.map(f=>{
+      const r=f.rule;
+      const names=f.ids.map(id=>(COMPOUNDS.find(c=>c.id===id)||{}).name).filter(Boolean);
+      const links=(r.lessons||[]).map(n=>{
+        const l=LESSONS.find(x=>x.id===n);
+        return l?`<button type="button" class="lesson-link" data-sl="${n}">Lesson ${n}: ${l.title}</button>`:"";
+      }).join("");
+      return `<div class="finding sev-${r.sev}">
+        <div class="fhead">
+          <span class="fsev">${SEV[r.sev].label}</span>
+          <h3>${r.title}</h3>
+        </div>
+        <p class="fwho">${names.join(" + ")}</p>
+        <p class="fwhat">${r.what}</p>
+        <div class="fwhy"><b>Why</b><p>${r.why}</p></div>
+        ${links?`<div class="lesson-links">${links}</div>`:""}
+      </div>`;
+    }).join(""):`<p class="unwritten">No interaction is listed here for this selection. That means nothing is recorded in Pharmora's rules, not that there is no interaction.</p>`}
+    <p class="cdisclaim">This page reports documented interactions and their mechanisms. It is not a safety check, it gives no dosing, and an absence of findings is not a result. Interaction data is incomplete for most of these compounds and absent for the ones with preclinical evidence only.</p>`;
+  box.querySelectorAll("[data-sl]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.sl)));
+}
+
+function stackSuggest(){
+  const inp=document.getElementById("sSearch"), sug=document.getElementById("sSuggest");
+  const q=inp.value.trim().toLowerCase();
+  if(q.length<2){sug.innerHTML="";return;}
+  const hits=COMPOUNDS.filter(c=>!picked.includes(c.id)&&compoundMatches(c,q)).slice(0,6);
+  sug.innerHTML=hits.length
+    ? hits.map(c=>`<button type="button" data-add="${c.id}"><b>${c.name}</b><br><small>${catName(c.cat)} · ${c.cls}</small></button>`).join("")
+    : `<p class="bar-label" style="text-align:center">No compound matches that.</p>`;
+}
+
 /* ============ shop ============ */
 // Placeholder illustrations, so the layout reads correctly before real photography exists.
 const ART={
@@ -333,6 +530,6 @@ themeBtn.addEventListener("click",()=>{const n=isDark()?"light":"dark";root.setA
 syncTheme();
 
 /* ============ boot ============ */
-function fromHash(){const h=(location.hash||"").slice(1);go(["home","course","compounds","shop"].includes(h)?h:"home",false);}
+function fromHash(){const h=(location.hash||"").slice(1);go(["home","course","compounds","stack","shop"].includes(h)?h:"home",false);}
 addEventListener("hashchange",fromHash);
 fromHash();
