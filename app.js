@@ -75,7 +75,7 @@ function renderHome(){
   const next=nextLesson();
   const ct=document.getElementById("contTitle"), cs=document.getElementById("contSub"), cb=document.getElementById("contBtn");
   if(next){
-    ct.textContent=`Lesson ${next.id}: ${next.title}`;
+    ct.textContent=`Lesson ${lessonNo(next)}: ${next.title}`;
     cs.textContent=done.size?"Continue where you left off":"Start here";
     cb.textContent=done.size?"Continue":"Start";
     cb.onclick=()=>openLesson(next.id);
@@ -106,7 +106,7 @@ sInput.addEventListener("input",()=>{
   const ls=LESSONS.filter(l=>l.title.toLowerCase().includes(q)||strip(l.body).toLowerCase().includes(q)).slice(0,5);
   const terms=Object.keys(GLOSSARY).filter(t=>t.toLowerCase().includes(q)).slice(0,4);
   let html=cs.map(c=>`<button type="button" data-copen="${c.id}"><b>${c.name}</b><br><small>${catName(c.cat)} · ${c.summary}</small></button>`).join("");
-  html+=ls.map(l=>`<button type="button" data-open="${l.id}">Lesson ${l.id}: ${l.title}<br><small>Unit ${l.unit}</small></button>`).join("");
+  html+=ls.map(l=>{const pl=placeOf(l);return `<button type="button" data-open="${l.id}">Lesson ${lessonNo(l)}: ${l.title}<br><small>${pl?`${pl.course.title} · ${pl.branch.title}`:""}</small></button>`;}).join("");
   html+=terms.map(t=>{
     const first=LESSONS.find(l=>l.body.includes(`data-t="${t}"`));
     return `<button type="button" ${first?`data-open="${first.id}"`:""}><b>${t}</b><br><small>${GLOSSARY[t]}</small></button>`;
@@ -126,6 +126,12 @@ const branchLessons = br =>
   br.units   ? LESSONS.filter(l=>br.units.includes(l.unit)) :
   br.lessons ? br.lessons.map(id=>LESSONS.find(l=>l.id===id)).filter(Boolean) : [];
 const courseLessons = c => c.branches.reduce((n,br)=>n+branchLessons(br).length,0);
+// Lessons are numbered from 1 within their own course. The id stays unique
+// across the site; only the number shown to the reader restarts.
+const LESSON_NO = (()=>{ const m={};
+  COURSES.forEach(c=>{ let i=0; c.branches.forEach(br=>branchLessons(br).forEach(l=>{m[l.id]=++i;})); });
+  return m; })();
+const lessonNo = l => LESSON_NO[l.id] || l.id;
 const courseDone = c => c.branches.reduce((n,br)=>n+branchLessons(br).filter(l=>done.has(l.id)).length,0);
 
 function renderCourse(){
@@ -189,7 +195,7 @@ function renderBranch(c){
   }
   const fin=ls.filter(l=>done.has(l.id)).length;
   const grid=l=>`<button class="lesson-btn" type="button" data-lesson="${l.id}">
-      <span class="n">${l.id}</span>
+      <span class="n">${lessonNo(l)}</span>
       <span><span class="t">${l.title}</span>${done.has(l.id)?'<span class="done">Finished</span>':""}</span>
     </button>`;
   // A branch that is one unit shows its lessons directly; only a branch
@@ -344,7 +350,7 @@ function openCompound(id){
   const sec=(title,items)=>items&&items.length?`<h3>${title}</h3><ul class="clist">${items.map(i=>`<li>${i}</li>`).join("")}</ul>`:"";
   const lessonLinks=(c.lessons||[]).map(n=>{
     const l=LESSONS.find(x=>x.id===n);
-    return l?`<button type="button" class="lesson-link" data-l="${n}">Lesson ${n}: ${l.title}</button>`:"";
+    return l?`<button type="button" class="lesson-link" data-l="${n}">Lesson ${lessonNo(l)}: ${l.title}</button>`:"";
   }).join("");
   const el=document.getElementById("compoundBody");
   el.innerHTML=`
@@ -450,7 +456,7 @@ function renderStack(){
       const names=f.ids.map(id=>(COMPOUNDS.find(c=>c.id===id)||{}).name).filter(Boolean);
       const links=(r.lessons||[]).map(n=>{
         const l=LESSONS.find(x=>x.id===n);
-        return l?`<button type="button" class="lesson-link" data-sl="${n}">Lesson ${n}: ${l.title}</button>`:"";
+        return l?`<button type="button" class="lesson-link" data-sl="${n}">Lesson ${lessonNo(l)}: ${l.title}</button>`:"";
       }).join("");
       return `<div class="finding sev-${r.sev}">
         <div class="fhead">

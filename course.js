@@ -105,8 +105,8 @@ const COURSES = [
     blurb:"Cognition, mood, and the compounds that act on them. Starts with what the category actually is and how a compound reaches the brain, then follows each transmitter through its lifecycle, its receptors, and the drugs that target it.",
     branches:[
       {n:1,  id:"noot-found", title:"Foundations", lessons:[101,102,103,104,105,106,107,108]},
-      {n:2,  id:"dopa-life",  title:"Dopamine lifecycle", planned:4},
-      {n:3,  id:"dopa-rec",   title:"Dopamine receptors", planned:6},
+      {n:2,  id:"dopa-life",  title:"Dopamine lifecycle", lessons:[109,110,111,112]},
+      {n:3,  id:"dopa-rec",   title:"Dopamine receptors", lessons:[113,114,115,116,117,118]},
       {n:4,  id:"ne-arousal", title:"Norepinephrine and arousal", planned:6},
       {n:5,  id:"sero-life",  title:"Serotonin lifecycle", planned:2},
       {n:6,  id:"sero-rec",   title:"Serotonin receptors", planned:16},
