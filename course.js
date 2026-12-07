@@ -102,16 +102,24 @@ const COURSES = [
   {
     id:"nootropics",
     title:"Nootropics",
-    blurb:"Cognition, mood, and the compounds that act on them. Follows each transmitter through its lifecycle and its receptors, then the enzymes that build it.",
+    blurb:"Cognition, mood, and the compounds that act on them. Starts with what the category actually is and how a compound reaches the brain, then follows each transmitter through its lifecycle, its receptors, and the drugs that target it.",
     branches:[
-      {n:1, id:"dopa-life", title:"Dopamine lifecycle", planned:4},
-      {n:2, id:"dopa-rec",  title:"Dopamine receptors", planned:6},
-      {n:3, id:"sero-life", title:"Serotonin lifecycle", planned:2},
-      {n:4, id:"sero-rec",  title:"Serotonin receptors", planned:16},
-      {n:5, id:"noot-evid", title:"Evidence and safety", planned:2},
-      {n:6, id:"biosynth",  title:"Biosynthesis, enzyme lab", planned:10}
+      {n:1,  id:"noot-found", title:"Foundations", lessons:[101,102,103,104,105,106,107,108]},
+      {n:2,  id:"dopa-life",  title:"Dopamine lifecycle", planned:4},
+      {n:3,  id:"dopa-rec",   title:"Dopamine receptors", planned:6},
+      {n:4,  id:"ne-arousal", title:"Norepinephrine and arousal", planned:6},
+      {n:5,  id:"sero-life",  title:"Serotonin lifecycle", planned:2},
+      {n:6,  id:"sero-rec",   title:"Serotonin receptors", planned:16},
+      {n:7,  id:"ach-memory", title:"Acetylcholine and memory", planned:8},
+      {n:8,  id:"exc-inhib",  title:"Glutamate, GABA, and the excitation balance", planned:8},
+      {n:9,  id:"biosynth",   title:"Biosynthesis, enzyme lab", planned:10},
+      {n:10, id:"stimulants", title:"Stimulants", planned:10},
+      {n:11, id:"racetams",   title:"Racetams and choline sources", planned:8},
+      {n:12, id:"sleep",      title:"Sleep, circadian rhythm, and recovery", planned:6},
+      {n:13, id:"stacking",   title:"Tolerance, stacking, and what goes wrong", planned:6},
+      {n:14, id:"noot-evid",  title:"Evidence and safety", planned:2}
     ],
-    moreBranches:11
+    moreBranches:null
   },
   {
     id:"aas",

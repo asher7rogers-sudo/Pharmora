@@ -85,9 +85,10 @@ function renderHome(){
     cb.textContent="Review";
     cb.onclick=()=>go("course");
   }
-  const pct=Math.round(done.size/TOTAL_PLANNED*100);
+  const fdone=LESSONS.filter(l=>l.unit&&done.has(l.id)).length;
+  const pct=Math.round(fdone/TOTAL_PLANNED*100);
   document.getElementById("homeBar").style.width=pct+"%";
-  document.getElementById("homeBarLabel").textContent=done.size?`${done.size} of ${TOTAL_PLANNED} lessons finished`:"No lessons finished yet";
+  document.getElementById("homeBarLabel").textContent=fdone?`${fdone} of ${TOTAL_PLANNED} Foundations lessons finished`:"No lessons finished yet";
   document.getElementById("unitMini").innerHTML=UNITS.map(u=>{
     const ls=LESSONS.filter(l=>l.unit===u.n);
     const on=ls.length&&ls.every(l=>done.has(l.id));
@@ -121,7 +122,9 @@ sInput.addEventListener("input",()=>{
    branches we know of so the roadmap is visible. */
 let curCourse="foundations", curBranch=null;
 
-const branchLessons = br => br.units ? LESSONS.filter(l=>br.units.includes(l.unit)) : [];
+const branchLessons = br =>
+  br.units   ? LESSONS.filter(l=>br.units.includes(l.unit)) :
+  br.lessons ? br.lessons.map(id=>LESSONS.find(l=>l.id===id)).filter(Boolean) : [];
 const courseLessons = c => c.branches.reduce((n,br)=>n+branchLessons(br).length,0);
 const courseDone = c => c.branches.reduce((n,br)=>n+branchLessons(br).filter(l=>done.has(l.id)).length,0);
 
@@ -191,7 +194,7 @@ function renderBranch(c){
     </button>`;
   // A branch that is one unit shows its lessons directly; only a branch
   // spanning several units needs them grouped.
-  const single=br.units.length===1;
+  const single=!br.units || br.units.length===1;
   body.innerHTML=`
     <div class="bhead"><h3>${br.title}</h3><span>${fin} of ${ls.length} complete</span></div>
     ${single ? `<div class="lessons">${ls.map(grid).join("")}</div>`
@@ -207,11 +210,14 @@ function renderBranch(c){
   body.querySelectorAll("[data-lesson]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.lesson)));
 }
 
-// Which course and branch hold this lesson's unit.
-function placeOf(unit){
+// Which course and branch hold this lesson.
+function placeOf(l){
+  if(!l) return null;
   for(const c of COURSES){
-    const br=c.branches.find(b=>b.units&&b.units.includes(unit));
-    if(br) return {course:c, branch:br};
+    for(const br of c.branches){
+      if(br.units && br.units.includes(l.unit)) return {course:c, branch:br};
+      if(br.lessons && br.lessons.includes(l.id)) return {course:c, branch:br};
+    }
   }
   return null;
 }
@@ -219,16 +225,17 @@ function placeOf(unit){
 /* ============ reader ============ */
 // Answer options are shuffled each time a lesson opens, so position never gives the answer away.
 function shuffled(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-let current=null, answered=false;
+let current=null, answered=false, place=null, siblings=[];
 function openLesson(id){
   const l=LESSONS.find(x=>x.id===id); if(!l) return;
   current=l; answered=done.has(id);
-  const unit=UNITS.find(u=>u.n===l.unit);
+  place=placeOf(l);
+  siblings=place?branchLessons(place.branch):[l];
   const el=document.getElementById("readerBody");
   el.innerHTML=`
-    <button class="crumb" type="button" id="backBtn">${(()=>{const p=placeOf(l.unit);return p?`${p.course.title} / ${p.branch.title}`:"Course";})()}</button>
+    <button class="crumb" type="button" id="backBtn">${place?`${place.course.title} / ${place.branch.title}`:"Course"}</button>
     <h2>${l.title}</h2>
-    <p class="meta">Lesson ${l.id} of ${TOTAL_PLANNED} · ${unit.title}</p>
+    <p class="meta">Lesson ${siblings.indexOf(l)+1} of ${siblings.length}${place&&place.branch.units?` · ${UNITS.find(u=>u.n===l.unit).title}`:""}</p>
     ${l.body}
     <div id="defSlot"></div>
     <div class="takeaway"><b>Key takeaway</b>${l.key}</div>
@@ -246,8 +253,7 @@ function openLesson(id){
 }
 // Returns to the branch that owns the open lesson, so the unit is still in view.
 function backToTrack(){
-  const p=current?placeOf(current.unit):null;
-  if(p){ curCourse=p.course.id; curBranch=p.branch.id; }
+  if(place){ curCourse=place.course.id; curBranch=place.branch.id; }
   go("course");
 }
 function showDef(word){
@@ -270,17 +276,18 @@ function answer(i){
 function renderFoot(){
   const foot=document.getElementById("foot");
   const isDone=done.has(current.id);
-  const prev=LESSONS.find(l=>l.id===current.id-1);
-  const next=LESSONS.find(l=>l.id===current.id+1);
+  const i=siblings.indexOf(current);
+  const prev=i>0?siblings[i-1]:null;
+  const next=i>=0&&i<siblings.length-1?siblings[i+1]:null;
   foot.innerHTML=`
     ${prev?`<button class="btn ghost" type="button" id="prevBtn">Previous</button>`:""}
     <span class="spacer"></span>
     ${isDone?`<span class="bar-label" style="margin:0;color:var(--good)">Finished</span>`
             :`<button class="btn ghost" type="button" id="completeBtn" ${answered?"":"disabled"} title="${answered?"":"Answer the check first"}">Complete lesson</button>`}
-    ${next?`<button class="btn" type="button" id="nextBtn">Next lesson</button>`:`<button class="btn" type="button" id="courseBtn">Back to course</button>`}`;
+    ${next?`<button class="btn" type="button" id="nextBtn">Next lesson</button>`:`<button class="btn" type="button" id="courseBtn">Finish branch</button>`}`;
   const on=(id,f)=>{const x=foot.querySelector(id);if(x)x.addEventListener("click",f);};
-  on("#prevBtn",()=>openLesson(current.id-1));
-  on("#nextBtn",()=>openLesson(current.id+1));
+  on("#prevBtn",()=>openLesson(prev.id));
+  on("#nextBtn",()=>openLesson(next.id));
   on("#courseBtn",()=>backToTrack());
   on("#completeBtn",()=>{done.add(current.id);save();renderFoot();});
 }
