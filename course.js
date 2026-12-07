@@ -74,43 +74,54 @@ const UNITS = [
 
 /* Courses.
 
-   The original site organized the course by substance family: one tab per
-   course, and inside it a numbered list of branches. Foundations was a branch,
-   not a course, and the same groundwork is reused by every course.
+   Each course is a substance family with a numbered list of branches, the way
+   the original site organized it. Foundations is its own course and is
+   finished: its eight branches are the eight units.
 
-   Only branches actually seen on the original site are listed here. Branch
-   names we have not recovered are counted in `moreBranches` rather than
-   invented. A branch with `units` is written and opens; a branch with
-   `planned` is listed with the lesson count the original showed.
-
-   Units are shared: finishing a lesson counts everywhere it appears. */
+   Only branches actually seen on the original site are listed. Names we have
+   not recovered are counted in `moreBranches` rather than invented. A branch
+   with `units` is written and opens; a branch with `planned` shows the lesson
+   count the original listed. */
 const COURSES = [
   {
-    id:"nootropics", live:true,
-    title:"Nootropics",
-    blurb:"Cognition, mood, and the compounds that act on them. Starts with how neurons signal, then follows each transmitter through its lifecycle and its receptors.",
+    id:"foundations",
+    title:"Foundations",
+    blurb:"How the body works, before any compound is named. Neurons, synapses, receptors, signaling, neurotransmitters, hormones, and how a drug moves through the body. Every other course assumes this material.",
     branches:[
-      {n:1, id:"noot-found", title:"Foundations", units:[1,2,3,4,5]},
-      {n:2, id:"dopa-life", title:"Dopamine lifecycle", planned:4},
-      {n:3, id:"dopa-rec",  title:"Dopamine receptors", planned:6},
-      {n:4, id:"sero-life", title:"Serotonin lifecycle", planned:2},
-      {n:5, id:"sero-rec",  title:"Serotonin receptors", planned:16},
-      {n:6, id:"noot-evid", title:"Evidence and safety", units:[8]},
-      {n:7, id:"biosynth",  title:"Biosynthesis, enzyme lab", planned:10}
-    ],
-    moreBranches:11
-  },
-  {
-    id:"aas", live:true,
-    title:"Anabolic steroids",
-    blurb:"The androgen receptor, the HPG axis, and what each structural change does. Starts with receptors and hormones, then how the body handles the compounds themselves.",
-    branches:[
-      {n:1, id:"aas-found", title:"Foundations", units:[3,4,6,7]}
+      {n:1, id:"f-nerves",   title:"The nervous system", units:[1]},
+      {n:2, id:"f-synapse",  title:"The synapse", units:[2]},
+      {n:3, id:"f-receptor", title:"Receptors", units:[3]},
+      {n:4, id:"f-signal",   title:"Signaling pathways", units:[4]},
+      {n:5, id:"f-nt",       title:"Major neurotransmitters", units:[5]},
+      {n:6, id:"f-hormone",  title:"Hormones and the endocrine system", units:[6]},
+      {n:7, id:"f-pharm",    title:"Pharmacology basics", units:[7]},
+      {n:8, id:"f-science",  title:"Reading the science", units:[8]}
     ],
     moreBranches:null
   },
   {
-    id:"bone", live:false,
+    id:"nootropics",
+    title:"Nootropics",
+    blurb:"Cognition, mood, and the compounds that act on them. Follows each transmitter through its lifecycle and its receptors, then the enzymes that build it.",
+    branches:[
+      {n:1, id:"dopa-life", title:"Dopamine lifecycle", planned:4},
+      {n:2, id:"dopa-rec",  title:"Dopamine receptors", planned:6},
+      {n:3, id:"sero-life", title:"Serotonin lifecycle", planned:2},
+      {n:4, id:"sero-rec",  title:"Serotonin receptors", planned:16},
+      {n:5, id:"noot-evid", title:"Evidence and safety", planned:2},
+      {n:6, id:"biosynth",  title:"Biosynthesis, enzyme lab", planned:10}
+    ],
+    moreBranches:11
+  },
+  {
+    id:"aas",
+    title:"Anabolic steroids",
+    blurb:"The androgen receptor, the HPG axis, and what each structural change does to a molecule and to the body that has to clear it.",
+    branches:[],
+    moreBranches:null
+  },
+  {
+    id:"bone",
     title:"Bone formation",
     blurb:"Bone as living tissue: how it is built, broken down, and rebuilt, and what acts on that cycle.",
     branches:[],

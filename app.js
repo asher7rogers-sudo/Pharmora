@@ -117,25 +117,21 @@ sInput.addEventListener("input",()=>{
 
 /* ============ course ============ */
 /* One tab per course, a numbered branch list, and the selected branch's
-   lessons. Branches share the Foundations units, so a lesson finished in one
-   course counts in every course that uses it. */
-let curCourse="nootropics", curBranch=null;
+   lessons. Foundations is a finished course; the others are listed with the
+   branches we know of so the roadmap is visible. */
+let curCourse="foundations", curBranch=null;
 
 const branchLessons = br => br.units ? LESSONS.filter(l=>br.units.includes(l.unit)) : [];
-const courseLessons = c => {
-  const seen=new Set(), out=[];
-  c.branches.forEach(br=>branchLessons(br).forEach(l=>{if(!seen.has(l.id)){seen.add(l.id);out.push(l);}}));
-  return out;
-};
-function firstBranch(c){ return c.branches.find(br=>branchLessons(br).length)||null; }
+const courseLessons = c => c.branches.reduce((n,br)=>n+branchLessons(br).length,0);
+const courseDone = c => c.branches.reduce((n,br)=>n+branchLessons(br).filter(l=>done.has(l.id)).length,0);
 
 function renderCourse(){
   const tabs=document.getElementById("courseTabs");
   tabs.innerHTML=COURSES.map(c=>{
-    const n=c.live?courseLessons(c).length:0;
-    return `<button type="button" class="ctab ${c.id===curCourse?"on":""} ${c.live?"":"off"}"
-      ${c.live?`data-course="${c.id}"`:'aria-disabled="true" tabindex="-1"'}>
-      <b>${c.title}</b><small>${c.live?`${n} lesson${n===1?"":"s"} written`:"In writing"}</small></button>`;
+    const n=courseLessons(c);
+    const fin=courseDone(c);
+    return `<button type="button" class="ctab ${c.id===curCourse?"on":""} ${n?"":"empty"}" data-course="${c.id}">
+      <b>${c.title}</b><small>${n?`${fin} / ${n} lessons`:"In writing"}</small></button>`;
   }).join("");
   tabs.querySelectorAll("[data-course]").forEach(b=>b.addEventListener("click",()=>{
     curCourse=b.dataset.course; curBranch=null; renderCourse();
@@ -144,7 +140,10 @@ function renderCourse(){
   const c=COURSES.find(x=>x.id===curCourse)||COURSES[0];
   document.getElementById("courseHead").innerHTML=`<h2>${c.title}</h2><p>${c.blurb}</p>`;
   if(!curBranch||!c.branches.some(br=>br.id===curBranch)){
-    const f=firstBranch(c); curBranch=f?f.id:null;
+    const f=c.branches.find(br=>branchLessons(br).some(l=>!done.has(l.id)))
+         || c.branches.find(br=>branchLessons(br).length)
+         || c.branches[0];
+    curBranch=f?f.id:null;
   }
 
   const list=document.getElementById("branchList");
@@ -152,20 +151,19 @@ function renderCourse(){
     const ls=branchLessons(br);
     const fin=ls.filter(l=>done.has(l.id)).length;
     const written=ls.length>0;
-    const total=written?ls.length:br.planned;
-    const pct=written&&ls.length?Math.round(fin/ls.length*100):0;
+    const pct=written?Math.round(fin/ls.length*100):0;
     return `<button type="button" class="branch ${br.id===curBranch?"on":""} ${written?"":"off"}"
       ${written?`data-branch="${br.id}"`:'aria-disabled="true" tabindex="-1"'}>
       <span class="bnum">${String(br.n).padStart(2,"0")}</span>
       <span class="bmain">
         <span class="btitle">${br.title}</span>
-        <span class="bmeta">${written?`${fin} / ${total} complete`:`${total} lessons · being written`}</span>
+        <span class="bmeta">${written?`${fin} / ${ls.length} complete`:`${br.planned} lessons · being written`}</span>
         <span class="bbar"><i style="width:${pct}%"></i></span>
       </span>
     </button>`;
   }).join("")
    + (c.moreBranches?`<p class="bmore">${c.moreBranches} further branches to come.</p>`:"")
-   + (c.branches.length?"":`<p class="bmore">Branches for this course are still being written.</p>`);
+   + (c.branches.length?"":`<p class="bmore">The branch list for this course has not been written yet.</p>`);
   list.querySelectorAll("[data-branch]").forEach(b=>b.addEventListener("click",()=>{
     curBranch=b.dataset.branch; renderCourse();
   }));
@@ -176,40 +174,42 @@ function renderCourse(){
 function renderBranch(c){
   const body=document.getElementById("branchBody");
   const br=c.branches.find(x=>x.id===curBranch);
-  if(!br){ body.innerHTML=`<p class="unwritten">Nothing written for this course yet.</p>`; return; }
+  if(!br){
+    body.innerHTML=`<p class="unwritten">Nothing is written for ${c.title} yet. Foundations is the finished course.</p>`;
+    return;
+  }
   const ls=branchLessons(br);
+  if(!ls.length){
+    body.innerHTML=`<div class="bhead"><h3>${br.title}</h3><span>${br.planned} lessons planned</span></div>
+      <p class="unwritten">This branch is being written.</p>`;
+    return;
+  }
   const fin=ls.filter(l=>done.has(l.id)).length;
+  const grid=l=>`<button class="lesson-btn" type="button" data-lesson="${l.id}">
+      <span class="n">${l.id}</span>
+      <span><span class="t">${l.title}</span>${done.has(l.id)?'<span class="done">Finished</span>':""}</span>
+    </button>`;
+  // A branch that is one unit shows its lessons directly; only a branch
+  // spanning several units needs them grouped.
+  const single=br.units.length===1;
   body.innerHTML=`
-    <div class="bhead">
-      <h3>${br.title}</h3>
-      <span>${fin} of ${ls.length} complete</span>
-    </div>
-    ${(br.units||[]).map(n=>{
-      const u=UNITS.find(x=>x.n===n);
-      const list=LESSONS.filter(l=>l.unit===n);
-      const uf=list.filter(l=>done.has(l.id)).length;
-      const openIt=list.some(l=>!done.has(l.id))&&!(br.units.slice(0,br.units.indexOf(n)).some(m=>LESSONS.filter(l=>l.unit===m).some(l=>!done.has(l.id))));
-      return `<details class="unitbox"${openIt?" open":""}>
-        <summary>
-          <span class="unum">Unit ${n}</span>
-          <span class="utitle">${u.title}</span>
-          <span class="umeta">${list.length&&uf===list.length?"Finished":`${uf} / ${list.length}`}</span>
-        </summary>
-        <div class="lessons">${list.map(l=>`
-          <button class="lesson-btn" type="button" data-lesson="${l.id}">
-            <span class="n">${l.id}</span>
-            <span><span class="t">${l.title}</span>${done.has(l.id)?'<span class="done">Finished</span>':""}</span>
-          </button>`).join("")}</div>
-      </details>`;
-    }).join("")}`;
+    <div class="bhead"><h3>${br.title}</h3><span>${fin} of ${ls.length} complete</span></div>
+    ${single ? `<div class="lessons">${ls.map(grid).join("")}</div>`
+      : br.units.map(n=>{
+          const u=UNITS.find(x=>x.n===n), list=LESSONS.filter(l=>l.unit===n);
+          const uf=list.filter(l=>done.has(l.id)).length;
+          return `<details class="unitbox"${list.some(l=>!done.has(l.id))?" open":""}>
+            <summary><span class="unum">Unit ${n}</span><span class="utitle">${u.title}</span>
+              <span class="umeta">${uf===list.length?"Finished":`${uf} / ${list.length}`}</span></summary>
+            <div class="lessons">${list.map(grid).join("")}</div>
+          </details>`;
+        }).join("")}`;
   body.querySelectorAll("[data-lesson]").forEach(b=>b.addEventListener("click",()=>openLesson(+b.dataset.lesson)));
 }
 
-// Where does this lesson sit? Prefer the course the reader is already in.
+// Which course and branch hold this lesson's unit.
 function placeOf(unit){
-  const order=[COURSES.find(c=>c.id===curCourse),...COURSES].filter(Boolean);
-  for(const c of order){
-    if(!c.live) continue;
+  for(const c of COURSES){
     const br=c.branches.find(b=>b.units&&b.units.includes(unit));
     if(br) return {course:c, branch:br};
   }
